@@ -65,7 +65,6 @@ public class ModClientsEvent {
     public static void onClientTick(ClientTickEvent.Post event) {
         while (ModKeyMappings.PRESS_TOGGLE_FLIGHT.get().consumeClick()){
             if (Minecraft.getInstance().player != null) {
-                OldWorldFantasy.LOG.info("TOGGLE_FLIGHT Pressed");
                 ModNetworking.sendToServer(ToggleFlightPacket.INSTANCE);
             }
         }

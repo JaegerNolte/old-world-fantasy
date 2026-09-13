@@ -103,15 +103,16 @@ public class Griffon extends AbstractGriffon {
                         state.setControllerSpeed(1);
                         return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_SITTING"));
                     }
-                } else if ((!isFlying() && this.count == 0) || (!isFlying() && this.flyCounter == 0)) {
-                    state.setControllerSpeed(1);
-                    return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_GLIDING"));
                 }
             } else {
-                state.setControllerSpeed(3);
-                return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_FLYING"));
+                if (isGliding()) {
+                    state.setControllerSpeed(1);
+                    return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_GLIDING"));
+                } else {
+                    state.setControllerSpeed(3);
+                    return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_FLYING"));
+                }
             }
-
             state.setControllerSpeed(1);
             return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_IDLE"));
         }

@@ -6,7 +6,6 @@ import net.jaeger.oldworldfantasy.entity.ModEntityTags;
 import net.jaeger.oldworldfantasy.entity.util.FlyingMount;
 import net.jaeger.oldworldfantasy.item.ModItems;
 import net.jaeger.oldworldfantasy.world.inventory.saddle.AbstractGriffonMenu;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -58,11 +57,12 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
 
     private static final EntityDataAccessor<Byte> DATA_ID_FLAGS = SynchedEntityData.defineId(AbstractGriffon.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(AbstractGriffon.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> GLIDING = SynchedEntityData.defineId(AbstractGriffon.class, EntityDataSerializers.BOOLEAN);
 
     public SimpleContainer inventory;
     private boolean isFlying;
-    protected int flyCounter = 20;
-    protected int count = 20;
+    private boolean isGliding;
+    private int flyCounter = 20;
 
     double glideSpeed = 0.4D;
     double movementBoost = 0.6D;
@@ -126,6 +126,7 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
         super.defineSynchedData(builder);
         builder.define(DATA_ID_FLAGS, (byte)0);
         builder.define(FLYING, false);
+        builder.define(GLIDING, false);
     }
 
     protected boolean getFlag(int i) {
@@ -161,6 +162,20 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
         this.entityData.set(FLYING, flying);
         if (!level().isClientSide) {
             this.isFlying = flying;
+        }
+    }
+
+    public boolean isGliding() {
+        if (level().isClientSide) {
+            return this.isGliding = this.entityData.get(GLIDING).booleanValue();
+        }
+        return this.isGliding;
+    }
+
+    public void setGliding(boolean gliding) {
+        this.entityData.set(GLIDING, gliding);
+        if (!level().isClientSide) {
+            this.isGliding = gliding;
         }
     }
 
@@ -304,6 +319,7 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
         super.addAdditionalSaveData(compoundTag);
         compoundTag.putBoolean("EatingMeat", this.isEating());
         compoundTag.putBoolean("Flying", this.isFlying());
+        compoundTag.putBoolean("Gliding", this.isGliding());
         if (!this.inventory.getItem(0).isEmpty()) {
             compoundTag.put("SaddleItem", this.inventory.getItem(0).save(this.registryAccess()));
         }
@@ -314,7 +330,7 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
         super.readAdditionalSaveData(compoundTag);
         this.setEating(compoundTag.getBoolean("EatingMeat"));
         this.setFlying(compoundTag.getBoolean("Flying"));
-
+        this.setGliding(compoundTag.getBoolean("Gliding"));
         if (compoundTag.contains("SaddleItem", 10)) {
             ItemStack itemStack = ItemStack.parse(this.registryAccess(), compoundTag.getCompound("SaddleItem")).orElse(ItemStack.EMPTY);
             if (itemStack.is(Items.SADDLE)) {
@@ -490,11 +506,14 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
             }
 
             if (player.zza > 0.0F) {
+                setGliding(false);
 
                 // If key is pressed the griffon will apply forward movement
                 Vec3 lift = new Vec3(playerLookAngle.x * movementBoost, verticalMovement, playerLookAngle.z * movementBoost);
                 this.setDeltaMovement(lift);
             } else {
+
+                setGliding(true);
                 playerLookAngle = player.getLookAngle();
                 Vec3 glideDirection = new Vec3(playerLookAngle.x, 0.0D, playerLookAngle.z).normalize();
 
@@ -624,12 +643,12 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
     public void aiStep() {
         super.aiStep();
         if (!this.level().isClientSide && this.isAlive()) {
-            if (this.random.nextInt(900) == 0 && this.deathTime == 0) { // 900
+            if (this.random.nextInt(900) == 0 && this.deathTime == 0) {
                 this.heal(1.2F);
             }
         }
 
-        if (!isFlying()) {
+        if (this.isFlying() || this.isGliding()) {
             if (this.flyCounter == 0) {
                 this.flyCounter = 0;
             } else {
@@ -638,31 +657,12 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
         } else {
             this.flyCounter = 20;
         }
-        if (!onGround()) {
-            if (this.count == 0) {
-                this.count = 0;
-            } else {
-                this.count--;
-            }
-        } else {
-            this.count = 20;
-        }
 
-        if ((this.isFlying() && this.onGround()) && (this.flyCounter == 0 && count == 0)) {
+        boolean bl = ((this.isFlying() && this.onGround()) || (this.isGliding() && this.onGround()));
+        if (bl && (this.flyCounter == 0)) {
             setFlying(false);
+            setGliding(false);
             this.flyCounter = 20;
-        }
-
-        if ((!this.isFlying() && !this.onGround()) && (this.flyCounter <= 20 && this.count == 0)) {
-            Vec3 vec3 = this.getDeltaMovement();
-            Player player = Minecraft.getInstance().player;
-
-            Vec3 playerLookAngle = player.getLookAngle();
-            Vec3 glideDirection = new Vec3(playerLookAngle.x, 0.0D, playerLookAngle.z).normalize();
-
-            double glideVertical = Math.max(vec3.y - 0.03D, -0.25D);
-            Vec3 glideVelocity = new Vec3(glideDirection.x * glideSpeed, glideVertical, glideDirection.z * glideSpeed);
-            this.setDeltaMovement(glideVelocity);
         }
     }
 }
