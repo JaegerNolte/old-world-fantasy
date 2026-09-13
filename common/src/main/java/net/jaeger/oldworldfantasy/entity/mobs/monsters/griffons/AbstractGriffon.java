@@ -60,9 +60,7 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
     public SimpleContainer inventory;
 
     private boolean isFlying;
-    private float flightPitch;
-    private float oldFlightPitch;
-
+    private int flyCounter;
 
     protected AbstractGriffon(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -473,37 +471,41 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
     }
 
     @Override
-    protected void tickRidden(Player player, Vec3 vec3) {
-        super.tickRidden(player, vec3);
-        Vec2 vec2 = this.getRiddenRotation(player);
-        this.setRot(vec2.y, vec2.x);
+    protected void tickRidden(Player player, Vec3 travelVector) {
+        super.tickRidden(player, travelVector);
+        double pitch = 1.0D;
+        double glideSpeed = 0.4D;
+        double movementBoost = 0.6D;
+
+        // Apply player rotation on ridden mob
+        Vec2 rotation = this.getRiddenRotation(player);
+        this.setRot(rotation.y, rotation.x);
         this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
 
-        if (isFlying()) {
-            if (isControlledByLocalInstance()) {
-                float speed = 0.5F;
-                double deltaY = 7.3D;
+        if (this.isControlledByLocalInstance()) {
+            Vec3 vec3 = this.getDeltaMovement();
+            Vec3 playerLookAngle = player.getLookAngle();
+            double verticalMovement = movementBoost + (playerLookAngle.y * pitch);
 
-                Vec3 look = player.getLookAngle();
-                double movementBoost = (1 - player.getLookAngle().y) * 10;
+            // If flying is false default to vanilla move logic
+            if (!isFlying()) {
+                return;
+            }
 
-                if (player.zza > 0) {
-                    deltaY = (player.getLookAngle().y * 10) + 9.8D;
-                }
+            if (player.zza > 0.0F) {
 
-                Vec3 forward = new Vec3(look.scale(player.zza + movementBoost).x, this.getDeltaMovement().y - 9.8D + deltaY ,look.scale(player.zza + movementBoost).z);
-                Vec3 right = new Vec3(look.z, 0.0D, -look.x).normalize();
-                Vec3 strafe = right.scale(player.xxa);
-                Vec3 movement = forward.add(strafe);
+                // If key is pressed the griffon will apply forward movement
+                Vec3 lift = new Vec3(playerLookAngle.x * movementBoost, verticalMovement, playerLookAngle.z * movementBoost);
+                this.setDeltaMovement(lift);
+            } else {
 
-                if (movement.lengthSqr() > 1.0D) {
-                    movement = movement.normalize();
-                }
+                playerLookAngle = player.getLookAngle();
+                Vec3 glideDirection = new Vec3(playerLookAngle.x, 0.0D, playerLookAngle.z).normalize();
 
-                movement = movement.scale(speed);
-                setDeltaMovement(movement);
-                move(MoverType.SELF, getDeltaMovement());
-                setDeltaMovement(getDeltaMovement().scale(0.9D));
+                // Glides if no key is active
+                double glideVertical = Math.max(vec3.y - 0.03D, -0.25D);
+                Vec3 glideVelocity = new Vec3(glideDirection.x * glideSpeed, glideVertical, glideDirection.z * glideSpeed);
+                this.setDeltaMovement(glideVelocity);
             }
         }
     }
@@ -629,6 +631,15 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
             if (this.random.nextInt(900) == 0 && this.deathTime == 0) { // 900
                 this.heal(1.2F);
             }
+        }
+
+        if (isFlying()) {
+            flyCounter++;
+        }
+
+        if ((this.isFlying() && onGround()) && flyCounter > 100) {
+            setFlying(false);
+            flyCounter = 0;
         }
     }
 }
