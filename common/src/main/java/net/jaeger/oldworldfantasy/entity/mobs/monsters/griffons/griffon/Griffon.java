@@ -27,6 +27,7 @@ public class Griffon extends AbstractGriffon {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private static final RawAnimation ATTACK_ANIMATION = RawAnimation.begin().thenPlay("ANIM_GRIFFON_ATTACKING");
+    private static final RawAnimation GLIDING_ANIMATION = RawAnimation.begin().thenPlay("ANIM_GRIFFON_GLIDING");
     private final String attack = "attack";
     private final int ambientSoundInterval = 1000;
 
@@ -91,20 +92,28 @@ public class Griffon extends AbstractGriffon {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "movement", 1, state -> {
             if (!isFlying()) {
-                if (state.isMoving()) {
-                    state.setControllerSpeed(2);
-                    return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_WALKING"));
-                } else if (!isInSittingPose()) {
+                if (onGround()) {
+                    if (state.isMoving()) {
+                        state.setControllerSpeed(2);
+                        return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_WALKING"));
+                    } else if (!isInSittingPose()) {
+                        state.setControllerSpeed(1);
+                        return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_IDLE"));
+                    } else {
+                        state.setControllerSpeed(1);
+                        return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_SITTING"));
+                    }
+                } else if ((!isFlying() && this.count == 0) || (!isFlying() && this.flyCounter == 0)) {
                     state.setControllerSpeed(1);
-                    return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_IDLE"));
-                } else {
-                    state.setControllerSpeed(1);
-                    return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_SITTING"));
+                    return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_GLIDING"));
                 }
             } else {
                 state.setControllerSpeed(3);
                 return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_FLYING"));
             }
+
+            state.setControllerSpeed(1);
+            return state.setAndContinue(RawAnimation.begin().thenLoop("ANIM_GRIFFON_IDLE"));
         }
         ));
 

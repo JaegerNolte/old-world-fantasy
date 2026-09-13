@@ -6,6 +6,7 @@ import net.jaeger.oldworldfantasy.entity.ModEntityTags;
 import net.jaeger.oldworldfantasy.entity.util.FlyingMount;
 import net.jaeger.oldworldfantasy.item.ModItems;
 import net.jaeger.oldworldfantasy.world.inventory.saddle.AbstractGriffonMenu;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -57,10 +58,15 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
 
     private static final EntityDataAccessor<Byte> DATA_ID_FLAGS = SynchedEntityData.defineId(AbstractGriffon.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(AbstractGriffon.class, EntityDataSerializers.BOOLEAN);
-    public SimpleContainer inventory;
 
+    public SimpleContainer inventory;
     private boolean isFlying;
-    private int flyCounter;
+    protected int flyCounter = 20;
+    protected int count = 20;
+
+    double glideSpeed = 0.4D;
+    double movementBoost = 0.6D;
+    double deltaY = 0.8D;
 
     protected AbstractGriffon(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -164,10 +170,8 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
         Item item = itemStack.getItem();
         InteractionResult interactionResult = super.mobInteract(player, hand);
         if (!this.level().isClientSide || this.isFood(itemStack)) {
-            OldWorldFantasy.LOG.info("INTERACT");
             if (this.isTame()) {
                 if (this.isFood(itemStack) && this.getHealth() < this.getMaxHealth()) {
-                    OldWorldFantasy.LOG.info("FEED ATTEMPT");
                     itemStack.consume(1, player);
                     FoodProperties foodProperties = itemStack.get(DataComponents.FOOD);
                     float f = foodProperties != null ? foodProperties.nutrition() : 1.0F;
@@ -178,7 +182,6 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
                 if (itemStack.is(ModItems.HILT)) {
                     if (this.isOwnedBy(player) && player.isSecondaryUseActive()) {
                         if (!interactionResult.consumesAction() && this.isOwnedBy(player)) {
-                            OldWorldFantasy.LOG.info("SIT ATTEMPT");
                             this.setOrderedToSit(!this.isOrderedToSit());
                             this.jumping = false;
                             this.navigation.stop();
@@ -193,12 +196,10 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
                 } else {
                     if (this.isOwnedBy(player)) {
                         if (player.isSecondaryUseActive()) {
-                            OldWorldFantasy.LOG.info("INVENTORY ATTEMPT");
                             this.openCustomInventoryScreen(player);
                             return InteractionResult.sidedSuccess(this.level().isClientSide);
                         }
                         if (this.isSaddled()) {
-                            OldWorldFantasy.LOG.info("RIDE ATTEMPT");
                             this.doPlayerRide(player);
                             return InteractionResult.sidedSuccess(this.level().isClientSide);
                         }
@@ -208,7 +209,6 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
                 return InteractionResult.PASS;
             } else if (itemStack.is(Items.BEEF)) {
                 if (!this.level().isClientSide) {
-                    OldWorldFantasy.LOG.info("TAME START");
                     itemStack.consume(1, player);
                     this.tryToTame(player);
                 }
@@ -473,9 +473,6 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
     @Override
     protected void tickRidden(Player player, Vec3 travelVector) {
         super.tickRidden(player, travelVector);
-        double pitch = 1.0D;
-        double glideSpeed = 0.4D;
-        double movementBoost = 0.6D;
 
         // Apply player rotation on ridden mob
         Vec2 rotation = this.getRiddenRotation(player);
@@ -485,7 +482,7 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
         if (this.isControlledByLocalInstance()) {
             Vec3 vec3 = this.getDeltaMovement();
             Vec3 playerLookAngle = player.getLookAngle();
-            double verticalMovement = movementBoost + (playerLookAngle.y * pitch);
+            double verticalMovement = deltaY + (playerLookAngle.y * 1.0D);
 
             // If flying is false default to vanilla move logic
             if (!isFlying()) {
@@ -498,7 +495,6 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
                 Vec3 lift = new Vec3(playerLookAngle.x * movementBoost, verticalMovement, playerLookAngle.z * movementBoost);
                 this.setDeltaMovement(lift);
             } else {
-
                 playerLookAngle = player.getLookAngle();
                 Vec3 glideDirection = new Vec3(playerLookAngle.x, 0.0D, playerLookAngle.z).normalize();
 
@@ -633,13 +629,40 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
             }
         }
 
-        if (isFlying()) {
-            flyCounter++;
+        if (!isFlying()) {
+            if (this.flyCounter == 0) {
+                this.flyCounter = 0;
+            } else {
+                this.flyCounter--;
+            }
+        } else {
+            this.flyCounter = 20;
+        }
+        if (!onGround()) {
+            if (this.count == 0) {
+                this.count = 0;
+            } else {
+                this.count--;
+            }
+        } else {
+            this.count = 20;
         }
 
-        if ((this.isFlying() && onGround()) && flyCounter > 100) {
+        if ((this.isFlying() && this.onGround()) && (this.flyCounter == 0 && count == 0)) {
             setFlying(false);
-            flyCounter = 0;
+            this.flyCounter = 20;
+        }
+
+        if ((!this.isFlying() && !this.onGround()) && (this.flyCounter <= 20 && this.count == 0)) {
+            Vec3 vec3 = this.getDeltaMovement();
+            Player player = Minecraft.getInstance().player;
+
+            Vec3 playerLookAngle = player.getLookAngle();
+            Vec3 glideDirection = new Vec3(playerLookAngle.x, 0.0D, playerLookAngle.z).normalize();
+
+            double glideVertical = Math.max(vec3.y - 0.03D, -0.25D);
+            Vec3 glideVelocity = new Vec3(glideDirection.x * glideSpeed, glideVertical, glideDirection.z * glideSpeed);
+            this.setDeltaMovement(glideVelocity);
         }
     }
 }
