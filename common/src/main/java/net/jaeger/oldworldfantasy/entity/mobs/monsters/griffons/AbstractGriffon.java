@@ -43,6 +43,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -59,6 +60,9 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
     public SimpleContainer inventory;
 
     private boolean isFlying;
+    private float flightPitch;
+    private float oldFlightPitch;
+
 
     protected AbstractGriffon(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -237,7 +241,6 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
 
     private void tryToTame(Player player) {
         if (this.random.nextInt(3) == 0) {
-            OldWorldFantasy.LOG.info("TAME ATTEMPT");
             this.tame(player);
             this.navigation.stop();
             this.setTarget(null);
@@ -447,52 +450,46 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
     }
 
     @Override
-    protected @NotNull Vec3 getRiddenInput(Player player, @NotNull Vec3 travelVector) {
-        float strafe = player.xxa * 0.5F;
-        float forward = player.zza;
-
-        if (forward <= 0.0F) {
-            forward *= 0.25F;
+    public void travel(@NotNull Vec3 travelVector) {
+        if (this.isControlledByLocalInstance()) {
+            if (this.isInWater()) {
+                this.moveRelative(0.02F, travelVector);
+                this.move(MoverType.SELF, this.getDeltaMovement());
+                this.setDeltaMovement(this.getDeltaMovement().scale(0.8F));
+            } else if (this.isInLava()) {
+                this.moveRelative(0.02F, travelVector);
+                this.move(MoverType.SELF, this.getDeltaMovement());
+                this.setDeltaMovement(this.getDeltaMovement().scale(0.5D));
+            } else if (this.isFlying() || this.isHovering()) {
+                this.moveRelative(0.1F, travelVector);
+                this.move(MoverType.SELF, this.getDeltaMovement());
+                this.setDeltaMovement(this.getDeltaMovement().scale(0.9D));
+            } else {
+                super.travel(travelVector);
+            }
+        } else {
+            super.travel(travelVector);
         }
-
-        return new Vec3(strafe, 0.0D, forward);
     }
 
     @Override
-    public void travel(@NotNull Vec3 travelVector) {
-        Player player = getRidingPlayer();
-
-        if (player == null) {
-            setNoGravity(false);
-            super.travel(travelVector);
-            return;
-        }
-
-        setYRot(player.getYRot());
-        yRotO = getYRot();
-        setXRot(player.getXRot() * 0.5F);
-        yBodyRot = getYRot();
-        yHeadRot = getYRot();
+    protected void tickRidden(Player player, Vec3 vec3) {
+        super.tickRidden(player, vec3);
+        Vec2 vec2 = this.getRiddenRotation(player);
+        this.setRot(vec2.y, vec2.x);
+        this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
 
         if (isFlying()) {
-            setNoGravity(false);
-
             if (isControlledByLocalInstance()) {
                 float speed = 0.5F;
+                double deltaY = 7.3D;
 
                 Vec3 look = player.getLookAngle();
+                double movementBoost = (1 - player.getLookAngle().y) * 10;
 
-                double deltaY = 4.9D;
-
-                if (player.zza > 0)
-                {
+                if (player.zza > 0) {
                     deltaY = (player.getLookAngle().y * 10) + 9.8D;
                 }
-
-
-                OldWorldFantasy.LOG.info("Current Y Rotation: {}", player.getLookAngle().y);
-
-                double movementBoost = (1 - player.getLookAngle().y) * 10;
 
                 Vec3 forward = new Vec3(look.scale(player.zza + movementBoost).x, this.getDeltaMovement().y - 9.8D + deltaY ,look.scale(player.zza + movementBoost).z);
                 Vec3 right = new Vec3(look.z, 0.0D, -look.x).normalize();
@@ -508,36 +505,24 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
                 move(MoverType.SELF, getDeltaMovement());
                 setDeltaMovement(getDeltaMovement().scale(0.9D));
             }
-
-            if (isNoGravity() && onGround()) {
-                setFlying(false);
-            }
-
-            return;
-        }
-
-        setNoGravity(false);
-        if (isControlledByLocalInstance()) {
-            setSpeed(getRiddenSpeed(player));
-            super.travel(travelVector);
         }
     }
 
-    /*
     @Override
-    protected void tickRidden(Player player, Vec3 vec3) {
-        super.tickRidden(player, vec3);
+    protected @NotNull Vec3 getRiddenInput(Player player, @NotNull Vec3 travelVector) {
+        float strafe = player.xxa * 0.5F;
+        float forward = player.zza;
 
-        if (player.getLookAngle().y > 0.1D)
-        {
-            //player looking up
+        if (forward <= 0.0F) {
+            forward *= 0.25F;
         }
-        if (player.getLookAngle().y < -0.1D)
-        {
-            //player looking down
-        }
+
+        return new Vec3(strafe, 0.0D, forward);
     }
-    */
+
+    public Vec2 getRiddenRotation(LivingEntity entity) {
+        return new Vec2(entity.getXRot() * 0.5F, entity.getYRot());
+    }
 
     @Override
     protected float getRiddenSpeed(@NotNull Player player) {
