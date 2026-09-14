@@ -80,6 +80,20 @@ public abstract class AbstractHuman extends ModRaider implements ModMerchant {
     }
 
     @Override
+    public void setTradingPlayer(@Nullable Player player) {
+        this.tradingPlayer = player;
+    }
+
+    protected void stopTrading() {
+        this.setTradingPlayer(null);
+    }
+
+    @Override
+    public @Nullable Player getTradingPlayer() {
+        return this.tradingPlayer;
+    }
+
+    @Override
     public void notifyTrade(MerchantOffer pOffer) {
         pOffer.increaseUses();
         this.ambientSoundTime = -this.getAmbientSoundInterval();

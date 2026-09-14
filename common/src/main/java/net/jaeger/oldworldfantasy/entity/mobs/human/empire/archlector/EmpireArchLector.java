@@ -226,6 +226,7 @@ public class EmpireArchLector extends AbstractHuman {
                     return InteractionResult.CONSUME;
                 }
                 startTrading(pPlayer);
+                this.navigation.stop();
             }
         }
 
@@ -248,29 +249,29 @@ public class EmpireArchLector extends AbstractHuman {
 
         this.offers.add(new MerchantOffer(
                 new ItemCost(ModItems.TEEF.get(), 10),
-                new ItemStack(ModItems.IMPERIAL_HELMET.get(), 3),
-                10,
+                new ItemStack(ModItems.IMPERIAL_HELMET.get(), 1),
+                3,
                 1,
                 0.05F
         ));
         this.offers.add(new MerchantOffer(
                 new ItemCost(ModItems.TEEF.get(), 15),
-                new ItemStack(ModItems.IMPERIAL_CHESTPLATE.get(), 3),
-                10,
+                new ItemStack(ModItems.IMPERIAL_CHESTPLATE.get(), 1),
+                3,
                 1,
                 0.05F
         ));
         this.offers.add(new MerchantOffer(
                 new ItemCost(ModItems.TEEF.get(), 12),
-                new ItemStack(ModItems.IMPERIAL_LEGGINGS.get(), 3),
-                10,
+                new ItemStack(ModItems.IMPERIAL_LEGGINGS.get(), 1),
+                3,
                 1,
                 0.05F
         ));
         this.offers.add(new MerchantOffer(
                 new ItemCost(ModItems.TEEF.get(), 8),
-                new ItemStack(ModItems.IMPERIAL_BOOTS.get(), 3),
-                10,
+                new ItemStack(ModItems.IMPERIAL_BOOTS.get(), 1),
+                3,
                 1,
                 0.05F
         ));
@@ -301,13 +302,26 @@ public class EmpireArchLector extends AbstractHuman {
     }
 
     @Override
-    public void setTradingPlayer(@Nullable Player pTradingPlayer) {
-        this.tradingPlayer = pTradingPlayer;
+    public void setTradingPlayer(@Nullable Player player) {
+        boolean bl = this.getTradingPlayer() != null && player == null;
+        super.setTradingPlayer(player);
+        if (bl) {
+            this.stopTrading();
+        }
     }
 
     @Override
-    public @Nullable Player getTradingPlayer() {
-        return this.tradingPlayer;
+    protected void stopTrading() {
+        super.stopTrading();
+        this.resetSpecialPrices();
+    }
+
+    private void resetSpecialPrices() {
+        if (!this.level().isClientSide()) {
+            for (MerchantOffer merchantOffer : this.getOffers()) {
+                merchantOffer.resetSpecialPriceDiff();
+            }
+        }
     }
 
     @Override

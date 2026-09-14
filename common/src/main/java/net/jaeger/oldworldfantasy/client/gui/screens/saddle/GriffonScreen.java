@@ -12,18 +12,15 @@ import net.minecraft.world.entity.player.Inventory;
 
 public class GriffonScreen extends AbstractContainerScreen<AbstractGriffonMenu> {
 
-    private static final ResourceLocation CHEST_SLOTS_SPRITE = OldWorldFantasy.res("container/griffon/chest_slots");
     private static final ResourceLocation SADDLE_SLOT_SPRITE = OldWorldFantasy.res("container/griffon/saddle_slot");
     private static final ResourceLocation GRIFFON_INVENTORY_LOCATION = OldWorldFantasy.res("textures/gui/container/griffon.png");
     private float xMouse;
     private float yMouse;
     private final AbstractGriffon griffon;
-//    private final int inventoryColumns;
 
     public GriffonScreen(AbstractGriffonMenu menu, Inventory inventory, Component component) {
         super(menu, inventory, component);
         this.griffon = menu.getGriffon();
-//        inventoryColumns = 1;
     }
 
     @Override
@@ -31,12 +28,11 @@ public class GriffonScreen extends AbstractContainerScreen<AbstractGriffonMenu> 
         int k = (this.width - this.imageWidth) / 2;
         int l = (this.height - this.imageHeight) / 2;
         guiGraphics.blit(GRIFFON_INVENTORY_LOCATION, k, l, 0, 0, this.imageWidth, this.imageHeight);
-//        if (this.inventoryColumns > 0) {
-//            guiGraphics.blitSprite(CHEST_SLOTS_SPRITE, 90, 54, 0, 0, k + 79, l + 17, this.inventoryColumns * 18, 54);
-//        }
+
         if (this.griffon.isSaddleable()) {
             guiGraphics.blitSprite(SADDLE_SLOT_SPRITE, k + 7, l + 35 - 18, 18, 18);
         }
+
         InventoryScreen.renderEntityInInventoryFollowsMouse(guiGraphics, k + 26, l + 18, k + 78, l + 70, 17, 0.25F, this.xMouse, this.yMouse, this.griffon);
     }
 
@@ -44,6 +40,22 @@ public class GriffonScreen extends AbstractContainerScreen<AbstractGriffonMenu> 
     public void render(GuiGraphics arg, int i, int j, float f) {
         this.xMouse = i;
         this.yMouse = j;
+
+//        for (int l = 0; l < this.menu.slots.size(); l++) {
+//            Slot slot = this.menu.slots.get(l);
+//
+//            int x = this.leftPos + slot.x;
+//            int y = this.topPos + slot.y;
+//
+//            arg.drawString(
+//                    this.font,
+//                    Integer.toString(l),
+//                    x + 2,
+//                    y + 2,
+//                    0xFFFFFFFF
+//            );
+//        }
+
         super.render(arg, i, j, f);
         this.renderTooltip(arg, i, j);
     }

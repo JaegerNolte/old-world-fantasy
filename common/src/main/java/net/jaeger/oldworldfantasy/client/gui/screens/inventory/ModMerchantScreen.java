@@ -80,9 +80,9 @@ public class ModMerchantScreen extends AbstractContainerScreen<ModMerchantMenu> 
         int k = j + 16 + 2;
 
         for (int l = 0; l < 7; l++) {
-            this.tradeOfferButtons[l] = this.addRenderableWidget(new TradeOfferButton(i + 5, k, l, p_99174_ -> {
-                if (p_99174_ instanceof TradeOfferButton) {
-                    this.shopItem = ((TradeOfferButton)p_99174_).getIndex() + this.scrollOff;
+            this.tradeOfferButtons[l] = this.addRenderableWidget(new TradeOfferButton(i + 5, k, l, button -> {
+                if (button instanceof TradeOfferButton) {
+                    this.shopItem = ((TradeOfferButton)button).getIndex() + this.scrollOff;
                     this.postButtonClick();
                 }
             }));
@@ -221,6 +221,27 @@ public class ModMerchantScreen extends AbstractContainerScreen<ModMerchantMenu> 
 
             RenderSystem.enableDepthTest();
         }
+
+        /*
+      DEBUG CODE:
+
+      Shows slot numbers of slot list
+
+        for (int l = 0; l < this.menu.slots.size(); l++) {
+            Slot slot = this.menu.slots.get(l);
+
+            int x = this.leftPos + slot.x;
+            int y = this.topPos + slot.y;
+
+            pGuiGraphics.drawString(
+                    this.font,
+                    Integer.toString(l),
+                    x + 2,
+                    y + 2,
+                    0xFFFFFFFF
+            );
+        }
+        */
 
         this.renderTooltip(pGuiGraphics, pMouseX, pMouseY);
     }
