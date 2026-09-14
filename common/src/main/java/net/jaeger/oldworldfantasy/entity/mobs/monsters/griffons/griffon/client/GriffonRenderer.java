@@ -12,7 +12,7 @@ public class GriffonRenderer extends GeoEntityRenderer<Griffon> {
 
     public GriffonRenderer(EntityRendererProvider.Context context) {
         super(context, new GriffonModel());
-        this.shadowRadius = 0.5f;
+        this.shadowRadius = 0.8f;
     }
 
     @Override

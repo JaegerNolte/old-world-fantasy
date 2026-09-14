@@ -53,7 +53,7 @@ import software.bernie.geckolib.animation.AnimatableManager;
 
 import java.util.UUID;
 
-public class AbstractGriffon extends TamableAnimal implements ContainerListener, HasCustomInventoryScreen, OwnableEntity, Saddleable, FlyingMount, GeoEntity {
+public class AbstractGriffon extends TamableAnimal implements ContainerListener, HasCustomInventoryScreen, Saddleable, FlyingMount, GeoEntity {
 
     private static final EntityDataAccessor<Byte> DATA_ID_FLAGS = SynchedEntityData.defineId(AbstractGriffon.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(AbstractGriffon.class, EntityDataSerializers.BOOLEAN);
@@ -554,7 +554,7 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
             setYHeadRot(passenger.getYHeadRot());
             setYBodyRot(passenger.getYRot());
         }
-        passenger.setPos(this.getX(), this.getY() + 2.5F, this.getZ());
+        passenger.setPos(this.getX(), this.getY() + 2.6F, this.getZ());
     }
 
     @Nullable
@@ -648,6 +648,13 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
             }
         }
 
+        if (this.getTarget() instanceof Player player) {
+            if (player.isShiftKeyDown() && player.getItemInHand(InteractionHand.MAIN_HAND).getItem() == Items.BEEF) {
+                this.setAggressive(false);
+                this.setTarget(null);
+            }
+        }
+
         if (this.isFlying() || this.isGliding()) {
             if (this.flyCounter == 0) {
                 this.flyCounter = 0;
@@ -663,6 +670,15 @@ public class AbstractGriffon extends TamableAnimal implements ContainerListener,
             setFlying(false);
             setGliding(false);
             this.flyCounter = 20;
+        }
+
+        if (getRidingPlayer() != null && isInWater()) {
+            this.ejectPassengers();
+        }
+
+        if ((getRidingPlayer() == null && !onGround()) && this.flyCounter == 0) {
+            this.setDeltaMovement(this.getDeltaMovement().add(0, -0.05D, 0));
+            setGliding(true);
         }
     }
 }

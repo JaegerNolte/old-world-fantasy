@@ -29,7 +29,7 @@ public class GriffonAttackGoal extends MeleeAttackGoal {
     @Override
     protected void checkAndPerformAttack(LivingEntity pTarget) {
         if (isEnemyWithinAttackDistance(pTarget)) {
-            shouldCountToNextAttack = true;
+            this.shouldCountToNextAttack = true;
 
             if (isTimeToStartAttackAnimation()) {
                 this.griffon.triggerAnim("attack", rawAnimation);
@@ -42,9 +42,9 @@ public class GriffonAttackGoal extends MeleeAttackGoal {
             }
         } else {
             resetAttackCooldown();
-            shouldCountToNextAttack = false;
-            griffon.setAggressive(false);
-            griffon.attackAnim = 0;
+            this.shouldCountToNextAttack = false;
+            this.griffon.setAggressive(false);
+            this.griffon.attackAnim = 0;
         }
     }
 
@@ -80,7 +80,7 @@ public class GriffonAttackGoal extends MeleeAttackGoal {
 
     @Override
     public boolean canContinueToUse() {
-        if (griffon.isInSittingPose() || griffon.isVehicle()) {
+        if (this.griffon.isInSittingPose() || this.griffon.isVehicle()) {
             return false;
         }
         return super.canContinueToUse();

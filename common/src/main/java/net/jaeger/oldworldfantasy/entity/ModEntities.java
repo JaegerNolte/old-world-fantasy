@@ -91,7 +91,7 @@ public class ModEntities {
 
     public static final RegistrySupplier<EntityType<Griffon>> GRIFFON =
             ENTITY_TYPES.register("griffon", () -> EntityType.Builder.of(Griffon::new, MobCategory.MONSTER)
-                    .sized(2f, 3.5f).build("griffon"));
+                    .sized(3.5f, 3.5f).build("griffon"));
 
     public static void init() {
         ENTITY_TYPES.register();

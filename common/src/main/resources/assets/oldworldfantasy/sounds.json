@@ -53,6 +53,24 @@
         "oldworldfantasy:human_satisfied"
       ]
     },
+    "griffon_hurt": {
+       "subtitle": "sounds.oldworldfantasy.griffon_hurt",
+       "sounds": [
+        "oldworldfantasy:griffon_hurt"
+      ]
+    },
+    "griffon_ambient": {
+       "subtitle": "sounds.oldworldfantasy.griffon_ambient",
+       "sounds": [
+        "oldworldfantasy:griffon_ambient"
+      ]
+    },
+    "griffon_death": {
+       "subtitle": "sounds.oldworldfantasy.griffon_death",
+       "sounds": [
+        "oldworldfantasy:griffon_death"
+      ]
+    },
    "chaos_horn": {
      "subtitle": "sounds.oldworldfantasy.chaos_horn",
      "sounds": [
