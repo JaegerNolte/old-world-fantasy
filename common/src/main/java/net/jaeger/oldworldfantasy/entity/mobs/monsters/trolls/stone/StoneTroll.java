@@ -41,7 +41,7 @@ public class StoneTroll extends AbstractTroll {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private static final RawAnimation ATTACK_ANIMATION = RawAnimation.begin().thenPlay("ANIM_TROLL_ATTACKING");
-    private final String attack = "axe_attack";
+    private final String attack = "troll_attack";
     private final int ambientSoundInterval = 1000;
 
     public StoneTroll(EntityType<? extends ModRaider> pEntityType, Level pLevel) {

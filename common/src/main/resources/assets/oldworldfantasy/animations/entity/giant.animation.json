@@ -205,7 +205,6 @@
 			}
 		},
 		"ANIM_GIANT_ATTACKING": {
-			"loop": false,
 			"animation_length": 2,
 			"bones": {
 				"root": {
