@@ -29,6 +29,7 @@ subprojects {
             url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
             content { includeGroup("software.bernie.geckolib") }
         }
+        maven { url 'https://maven.azuredoom.com/mods' }
     }
 
     loom {
